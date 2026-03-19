@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NovBank ATM</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --white: #ffffff;
+    --off-white: #f8f8f6;
+    --border: #e2e0db;
+    --muted: #a8a49e;
+    --text: #1a1916;
+    --gold: #b8964e;
+    --gold-light: #d4af70;
+    --green: #2d6a4f;
+    --red: #9b2335;
+    --shadow-lg: 0 2px 8px rgba(0,0,0,0.06), 0 24px 64px rgba(0,0,0,0.10);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--off-white);
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text);
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: radial-gradient(circle at 20% 20%, rgba(184,150,78,0.06) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(26,25,22,0.04) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .atm-shell { width: 430px; background: var(--white); border-radius: 28px; box-shadow: var(--shadow-lg); overflow: hidden; border: 1px solid var(--border); }
+
+  /* HEADER */
+  .atm-header { background: var(--text); padding: 22px 28px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .bank-logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark { width: 32px; height: 32px; background: var(--gold); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 600; color: var(--text); }
+  .bank-name { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 500; color: #fff; letter-spacing: 0.04em; }
+  .bank-tagline { font-size: 10px; color: var(--gold); letter-spacing: 0.12em; text-transform: uppercase; }
+  .time-display { font-size: 18px; font-weight: 300; color: #fff; letter-spacing: 0.06em; text-align: right; }
+  .date-display { font-size: 10px; color: var(--muted); letter-spacing: 0.06em; text-align: right; }
+
+  /* CARD STRIP */
+  .card-strip { background: linear-gradient(135deg, #1a1916 0%, #2d2c28 50%, #1a1916 100%); padding: 16px 28px; position: relative; overflow: hidden; }
+  .card-strip::before { content: ''; position: absolute; top: -20px; right: -20px; width: 100px; height: 100px; border-radius: 50%; background: rgba(184,150,78,0.12); }
+  .card-chip { display: flex; align-items: center; gap: 14px; }
+  .chip-icon { width: 38px; height: 28px; background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%); border-radius: 5px; position: relative; flex-shrink: 0; }
+  .chip-icon::after { content: ''; position: absolute; inset: 3px; border: 1px solid rgba(26,25,22,0.3); border-radius: 3px; }
+  .card-number { font-size: 12px; color: rgba(255,255,255,0.5); letter-spacing: 0.15em; font-weight: 300; }
+  .card-holder { font-size: 14px; color: #fff; font-weight: 400; margin-top: 2px; min-height: 18px; }
+  .card-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: pulse 2s infinite; flex-shrink: 0; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* SCREEN AREA */
+  .atm-screen { padding: 24px 28px; min-height: 360px; }
+  .screen { display: none; animation: fadeIn 0.28s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  .screen-title { font-family:'Cormorant Garamond',serif; font-size:26px; font-weight:400; color:var(--text); line-height:1.2; margin-bottom:4px; }
+  .screen-sub { font-size:12px; color:var(--muted); margin-bottom:20px; }
+
+  /* INPUTS */
+  .input-group { margin-bottom: 13px; }
+  .input-label { font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; display:block; }
+  .input-wrap input, .input-wrap select {
+    width:100%; padding:12px 14px; border:1.5px solid var(--border); border-radius:11px;
+    font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text);
+    background:var(--off-white); outline:none; transition:border-color 0.2s,background 0.2s; -webkit-appearance:none;
+  }
+  .input-wrap input:focus,.input-wrap select:focus { border-color:var(--gold); background:var(--white); }
+  .input-wrap input::placeholder { color:var(--muted); }
+
+  /* BUTTONS */
+  .btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:13px 18px; border:none; border-radius:11px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; cursor:pointer; transition:all 0.2s; letter-spacing:0.02em; }
+  .btn-primary { background:var(--text); color:#fff; margin-top:6px; }
+  .btn-primary:hover { background:#2d2c28; transform:translateY(-1px); box-shadow:0 4px 16px rgba(26,25,22,0.2); }
+  .btn-outline { background:transparent; color:var(--text); border:1.5px solid var(--border); margin-top:8px; }
+  .btn-outline:hover { border-color:var(--text); background:var(--off-white); }
+  .btn-gold { background:linear-gradient(135deg,var(--gold) 0%,var(--gold-light) 100%); color:var(--text); font-weight:500; margin-top:6px; }
+  .btn-gold:hover { transform:translateY(-1px); box-shadow:0 4px 16px rgba(184,150,78,0.3); }
+  .btn-danger { background:rgba(155,35,53,0.08); color:var(--red); border:1.5px solid rgba(155,35,53,0.2); margin-top:8px; }
+  .btn-danger:hover { background:rgba(155,35,53,0.14); }
+
+  /* MENU GRID */
+  .menu-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:4px; }
+  .menu-card { padding:15px 13px; border:1.5px solid var(--border); border-radius:13px; cursor:pointer; transition:all 0.22s; background:var(--white); text-align:left; }
+  .menu-card:hover { border-color:var(--gold); background:var(--off-white); transform:translateY(-2px); box-shadow:0 6px 20px rgba(184,150,78,0.12); }
+  .menu-icon { font-size:18px; margin-bottom:7px; display:block; }
+  .menu-label { font-size:12px; font-weight:500; color:var(--text); display:block; }
+  .menu-desc { font-size:10px; color:var(--muted); margin-top:2px; display:block; }
+
+  /* ADMIN GRID */
+  .admin-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:4px; }
+  .admin-card { padding:15px 13px; border:1.5px solid var(--border); border-radius:13px; cursor:pointer; transition:all 0.22s; background:var(--off-white); text-align:left; }
+  .admin-card:hover { border-color:var(--gold); transform:translateY(-2px); box-shadow:0 4px 14px rgba(184,150,78,0.1); }
+
+  /* BALANCE CARD */
+  .balance-card { background:var(--text); border-radius:14px; padding:20px 22px; margin-bottom:14px; position:relative; overflow:hidden; }
+  .balance-card::before { content:''; position:absolute; top:-30px; right:-30px; width:110px; height:110px; border-radius:50%; background:rgba(184,150,78,0.15); }
+  .balance-label { font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+  .balance-amount { font-family:'Cormorant Garamond',serif; font-size:34px; font-weight:300; color:#fff; }
+  .balance-currency { font-size:16px; color:var(--muted); }
+  .balance-name { font-size:11px; color:rgba(255,255,255,0.45); margin-top:10px; letter-spacing:0.06em; text-transform:uppercase; }
+
+  /* INFO ROWS */
+  .acct-info-row { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:12px; }
+  .acct-info-row:last-child { border-bottom:none; }
+  .acct-info-label { color:var(--muted); }
+  .acct-info-value { font-weight:500; }
+
+  /* ALERTS */
+  .alert { padding:10px 14px; border-radius:9px; font-size:12px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  .alert-success { background:rgba(45,106,79,0.08); color:var(--green); border:1px solid rgba(45,106,79,0.2); }
+  .alert-error   { background:rgba(155,35,53,0.08); color:var(--red);   border:1px solid rgba(155,35,53,0.2); }
+  .alert-info    { background:rgba(184,150,78,0.08); color:#8a6c2a;    border:1px solid rgba(184,150,78,0.2); }
+
+  /* QUICK AMOUNTS */
+  .quick-amounts { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-bottom:12px; }
+  .quick-btn { padding:9px 6px; border:1.5px solid var(--border); border-radius:9px; background:var(--white); cursor:pointer; font-family:'DM Sans',sans-serif; font-size:12px; color:var(--text); transition:all 0.18s; font-weight:500; }
+  .quick-btn:hover { border-color:var(--gold); background:rgba(184,150,78,0.06); color:var(--gold); }
+
+  /* PIN DOTS & NUMPAD */
+  .pin-display { display:flex; gap:12px; justify-content:center; margin:14px 0; }
+  .pin-dot { width:13px; height:13px; border-radius:50%; border:2px solid var(--border); transition:all 0.2s; }
+  .pin-dot.filled { background:var(--text); border-color:var(--text); transform:scale(1.15); }
+  .numpad { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+  .num-btn { padding:11px; border:1.5px solid var(--border); border-radius:11px; background:var(--white); cursor:pointer; font-family:'DM Sans',sans-serif; font-size:17px; color:var(--text); transition:all 0.15s; font-weight:400; }
+  .num-btn:hover { background:var(--off-white); border-color:var(--text); }
+  .num-btn:active { transform:scale(0.95); }
+  .num-btn.del { font-size:13px; color:var(--muted); }
+  .num-btn.clear { font-size:11px; color:var(--red); border-color:rgba(155,35,53,0.2); }
+
+  /* TRANSACTIONS */
+  .txn-list { margin-top:2px; }
+  .txn-item { display:flex; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); gap:10px; animation:fadeIn 0.3s ease both; }
+  .txn-item:last-child { border-bottom:none; }
+  .txn-dot { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+  .txn-dot.credit { background:rgba(45,106,79,0.1); }
+  .txn-dot.debit  { background:rgba(155,35,53,0.1); }
+  .txn-type { font-size:12px; font-weight:500; color:var(--text); }
+  .txn-date { font-size:10px; color:var(--muted); margin-top:1px; }
+  .txn-amount { font-size:12px; font-weight:500; }
+  .txn-amount.credit { color:var(--green); }
+  .txn-amount.debit  { color:var(--red); }
+
+  /* RECEIPT */
+  .receipt { background:var(--off-white); border:1px dashed var(--border); border-radius:11px; padding:14px; margin:12px 0; font-size:12px; }
+  .receipt-row { display:flex; justify-content:space-between; padding:4px 0; }
+  .receipt-label { color:var(--muted); }
+  .receipt-value { font-weight:500; }
+  .receipt-divider { border:none; border-top:1px dashed var(--border); margin:7px 0; }
+
+  /* ALL ACCOUNTS TABLE */
+  .summary-pills { display:flex; gap:10px; margin-bottom:12px; }
+  .summary-pill { flex:1; background:var(--off-white); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+  .summary-pill-val { font-family:'Cormorant Garamond',serif; font-size:18px; font-weight:500; color:var(--text); }
+  .summary-pill-label { font-size:10px; color:var(--muted); margin-top:1px; }
+  .accounts-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .accounts-table th { text-align:left; padding:5px 7px; font-size:9px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--border); font-weight:500; }
+  .accounts-table td { padding:8px 7px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  .accounts-table tr:last-child td { border-bottom:none; }
+  .acct-badge { background:var(--text); color:#fff; border-radius:5px; padding:2px 6px; font-size:10px; font-weight:500; }
+  .balance-pill { background:rgba(45,106,79,0.08); color:var(--green); border-radius:6px; padding:2px 6px; font-size:11px; font-weight:500; }
+  .delete-row-btn { background:none; border:none; cursor:pointer; color:var(--muted); font-size:13px; padding:2px 4px; border-radius:4px; transition:all 0.15s; }
+  .delete-row-btn:hover { color:var(--red); background:rgba(155,35,53,0.08); }
+
+  /* DELETE CONFIRM */
+  .danger-zone { background:rgba(155,35,53,0.04); border:1.5px solid rgba(155,35,53,0.15); border-radius:12px; padding:16px; text-align:center; margin:12px 0; }
+  .danger-icon { font-size:28px; margin-bottom:6px; }
+  .danger-text { font-size:13px; color:var(--red); font-weight:500; margin-bottom:4px; }
+  .danger-sub  { font-size:11px; color:var(--muted); }
+
+  /* STEP INDICATOR */
+  .step-indicator { display:flex; gap:6px; margin-bottom:14px; }
+  .step-dot { height:3px; border-radius:2px; flex:1; background:var(--border); transition:background 0.3s; }
+  .step-dot.active { background:var(--gold); }
+  .step-dot.done   { background:var(--text); }
+  .pin-change-step { display:none; }
+  .pin-change-step.active { display:block; animation:fadeIn 0.25s ease; }
+
+  /* MISC */
+  .back-link { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); cursor:pointer; margin-bottom:14px; background:none; border:none; padding:0; font-family:'DM Sans',sans-serif; transition:color 0.2s; }
+  .back-link:hover { color:var(--text); }
+  .divider { display:flex; align-items:center; gap:10px; margin:12px 0; color:var(--muted); font-size:11px; letter-spacing:0.06em; }
+  .divider::before, .divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .scroll-area { max-height:210px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+  .empty-state { text-align:center; padding:24px 0; color:var(--muted); }
+  .empty-icon { font-size:26px; margin-bottom:6px; }
+  .empty-text { font-size:12px; }
+
+  /* FOOTER */
+  .atm-footer { padding:12px 28px 16px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .footer-secure { display:flex; align-items:center; gap:5px; font-size:10px; color:var(--muted); }
+  .secure-dot { width:6px; height:6px; border-radius:50%; background:var(--green); }
+  .footer-session { font-size:10px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="atm-shell">
+
+  <!-- HEADER -->
+  <div class="atm-header">
+    <div class="bank-logo">
+      <div class="logo-mark">N</div>
+      <div>
+        <div class="bank-name">NovBank</div>
+        <div class="bank-tagline">Private Banking</div>
+      </div>
+    </div>
+    <div>
+      <div class="time-display" id="clockTime">--:--</div>
+      <div class="date-display" id="clockDate">--- --, ----</div>
+    </div>
+  </div>
+
+  <!-- CARD STRIP -->
+  <div class="card-strip">
+    <div class="card-chip">
+      <div class="chip-icon"></div>
+      <div style="flex:1">
+        <div class="card-number">•••• •••• •••• <span id="acctDisplay">----</span></div>
+        <div class="card-holder" id="holderDisplay">Insert Card to Begin</div>
+      </div>
+      <div class="card-status-dot"></div>
+    </div>
+  </div>
+
+  <div class="atm-screen">
+
+    <!-- ▓ WELCOME ▓ -->
+    <div class="screen active" id="screen-welcome">
+      <div class="screen-title">Welcome Back</div>
+      <div class="screen-sub">Enter your account number to continue</div>
+      <div class="input-group">
+        <label class="input-label">Account Number</label>
+        <div class="input-wrap"><input type="number" id="acctInput" placeholder="e.g. 1 – 100" min="1" max="100"></div>
+      </div>
+      <button class="btn btn-primary" onclick="proceedToPin()">Continue →</button>
+      <div class="divider">or</div>
+      <button class="btn btn-outline" onclick="goTo('screen-admin-login')">🔐 Admin Panel</button>
+    </div>
+
+    <!-- ▓ PIN ENTRY ▓ -->
+    <div class="screen" id="screen-pin">
+      <button class="back-link" onclick="goTo('screen-welcome')">← Back</button>
+      <div class="screen-title">Enter PIN</div>
+      <div class="screen-sub">Use the keypad to enter your 4-digit PIN</div>
+      <div class="pin-display">
+        <div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div>
+        <div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div>
+      </div>
+      <div id="pinAlert"></div>
+      <div class="numpad">
+        <button class="num-btn" onclick="pinKey('1','login')">1</button>
+        <button class="num-btn" onclick="pinKey('2','login')">2</button>
+        <button class="num-btn" onclick="pinKey('3','login')">3</button>
+        <button class="num-btn" onclick="pinKey('4','login')">4</button>
+        <button class="num-btn" onclick="pinKey('5','login')">5</button>
+        <button class="num-btn" onclick="pinKey('6','login')">6</button>
+        <button class="num-btn" onclick="pinKey('7','login')">7</button>
+        <button class="num-btn" onclick="pinKey('8','login')">8</button>
+        <button class="num-btn" onclick="pinKey('9','login')">9</button>
+        <button class="num-btn clear" onclick="clearPin('login')">CLR</button>
+        <button class="num-btn" onclick="pinKey('0','login')">0</button>
+        <button class="num-btn del" onclick="delPin('login')">⌫</button>
+      </div>
+      <button class="btn btn-primary" style="margin-top:12px" onclick="verifyPin()">Confirm PIN</button>
+    </div>
+
+    <!-- ▓ MAIN MENU ▓ -->
+    <div class="screen" id="screen-menu">
+      <div class="screen-title" id="menuGreeting">Good day</div>
+      <div class="screen-sub">What would you like to do today?</div>
+      <div class="menu-grid">
+        <div class="menu-card" onclick="goTo('screen-balance')">
+          <span class="menu-icon">💰</span>
+          <span class="menu-label">Balance</span>
+          <span class="menu-desc">View current balance</span>
+        </div>
+        <div class="menu-card" onclick="goTo('screen-deposit')">
+          <span class="menu-icon">⬆️</span>
+          <span class="menu-label">Deposit</span>
+          <span class="menu-desc">Add funds</span>
+        </div>
+        <div class="menu-card" onclick="goTo('screen-withdraw')">
+          <span class="menu-icon">⬇️</span>
+          <span class="menu-label">Withdraw</span>
+          <span class="menu-desc">Get cash</span>
+        </div>
+        <div class="menu-card" onclick="goTo('screen-statement')">
+          <span class="menu-icon">📋</span>
+          <span class="menu-label">Statement</span>
+          <span class="menu-desc">Last 5 transactions</span>
+        </div>
+        <div class="menu-card" onclick="goTo('screen-pin-change')">
+          <span class="menu-icon">🔑</span>
+          <span class="menu-label">Change PIN</span>
+          <span class="menu-desc">Update your PIN</span>
+        </div>
+        <div class="menu-card" onclick="logout()">
+          <span class="menu-icon">🔒</span>
+          <span class="menu-label">Logout</span>
+          <span class="menu-desc">Secure exit</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ▓ BALANCE ▓ -->
+    <div class="screen" id="screen-balance">
+      <button class="back-link" onclick="goTo('screen-menu')">← Menu</button>
+      <div class="screen-title">Balance Enquiry</div>
+      <div class="screen-sub">Your current account details</div>
+      <div class="balance-card">
+        <div class="balance-label">Available Balance</div>
+        <div class="balance-amount"><span class="balance-currency">₹ </span><span id="balanceAmount">0.00</span></div>
+        <div class="balance-name" id="balanceName">—</div>
+      </div>
+      <div class="acct-info-row"><span class="acct-info-label">Account Number</span><span class="acct-info-value" id="balAcct">—</span></div>
+      <div class="acct-info-row"><span class="acct-info-label">Account Holder</span><span class="acct-info-value" id="balHolder">—</span></div>
+      <div class="acct-info-row"><span class="acct-info-label">Status</span><span class="acct-info-value" style="color:var(--green)">● Active</span></div>
+      <button class="btn btn-outline" onclick="goTo('screen-menu')" style="margin-top:12px">Back to Menu</button>
+    </div>
+
+    <!-- ▓ DEPOSIT ▓ -->
+    <div class="screen" id="screen-deposit">
+      <button class="back-link" onclick="goTo('screen-menu')">← Menu</button>
+      <div class="screen-title">Deposit Funds</div>
+      <div class="screen-sub">Select a quick amount or enter custom</div>
+      <div id="depositAlert"></div>
+      <div class="quick-amounts">
+        <button class="quick-btn" onclick="setAmt('deposit',500)">₹500</button>
+        <button class="quick-btn" onclick="setAmt('deposit',1000)">₹1,000</button>
+        <button class="quick-btn" onclick="setAmt('deposit',2000)">₹2,000</button>
+        <button class="quick-btn" onclick="setAmt('deposit',5000)">₹5,000</button>
+        <button class="quick-btn" onclick="setAmt('deposit',10000)">₹10,000</button>
+        <button class="quick-btn" onclick="setAmt('deposit',20000)">₹20,000</button>
+      </div>
+      <div class="divider">or enter amount</div>
+      <div class="input-group">
+        <label class="input-label">Amount (₹)</label>
+        <div class="input-wrap"><input type="number" id="depositAmount" placeholder="0.00" min="1"></div>
+      </div>
+      <button class="btn btn-gold" onclick="doDeposit()">Deposit Now ↑</button>
+    </div>
+
+    <!-- ▓ WITHDRAW ▓ -->
+    <div class="screen" id="screen-withdraw">
+      <button class="back-link" onclick="goTo('screen-menu')">← Menu</button>
+      <div class="screen-title">Cash Withdrawal</div>
+      <div class="screen-sub">Select a quick amount or enter custom</div>
+      <div id="withdrawAlert"></div>
+      <div class="quick-amounts">
+        <button class="quick-btn" onclick="setAmt('withdraw',200)">₹200</button>
+        <button class="quick-btn" onclick="setAmt('withdraw',500)">₹500</button>
+        <button class="quick-btn" onclick="setAmt('withdraw',1000)">₹1,000</button>
+        <button class="quick-btn" onclick="setAmt('withdraw',2000)">₹2,000</button>
+        <button class="quick-btn" onclick="setAmt('withdraw',5000)">₹5,000</button>
+        <button class="quick-btn" onclick="setAmt('withdraw',10000)">₹10,000</button>
+      </div>
+      <div class="divider">or enter amount</div>
+      <div class="input-group">
+        <label class="input-label">Amount (₹)</label>
+        <div class="input-wrap"><input type="number" id="withdrawAmount" placeholder="0.00" min="1"></div>
+      </div>
+      <button class="btn btn-primary" onclick="doWithdraw()">Withdraw Cash ↓</button>
+    </div>
+
+    <!-- ▓ MINI STATEMENT ▓ -->
+    <div class="screen" id="screen-statement">
+      <button class="back-link" onclick="goTo('screen-menu')">← Menu</button>
+      <div class="screen-title">Mini Statement</div>
+      <div class="screen-sub">Last 5 transactions on your account</div>
+      <div class="scroll-area">
+        <div class="txn-list" id="txnList">
+          <div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No transactions yet</div></div>
+        </div>
+      </div>
+      <button class="btn btn-outline" onclick="goTo('screen-menu')" style="margin-top:12px">Back to Menu</button>
+    </div>
+
+    <!-- ▓ CHANGE PIN ▓ -->
+    <div class="screen" id="screen-pin-change">
+      <button class="back-link" onclick="goTo('screen-menu')">← Menu</button>
+      <div class="screen-title">Change PIN</div>
+      <div class="screen-sub">Follow the 3 steps to update your PIN</div>
+      <div class="step-indicator">
+        <div class="step-dot active" id="pcs0"></div>
+        <div class="step-dot" id="pcs1"></div>
+        <div class="step-dot" id="pcs2"></div>
+      </div>
+      <!-- Step 1 -->
+      <div class="pin-change-step active" id="pch-step1">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Step 1 of 3 — Current PIN</div>
+        <div class="pin-display">
+          <div class="pin-dot" id="cp0"></div><div class="pin-dot" id="cp1"></div>
+          <div class="pin-dot" id="cp2"></div><div class="pin-dot" id="cp3"></div>
+        </div>
+        <div id="pcAlert1"></div>
+        <div class="numpad">
+          <button class="num-btn" onclick="pinKey('1','curr')">1</button><button class="num-btn" onclick="pinKey('2','curr')">2</button><button class="num-btn" onclick="pinKey('3','curr')">3</button>
+          <button class="num-btn" onclick="pinKey('4','curr')">4</button><button class="num-btn" onclick="pinKey('5','curr')">5</button><button class="num-btn" onclick="pinKey('6','curr')">6</button>
+          <button class="num-btn" onclick="pinKey('7','curr')">7</button><button class="num-btn" onclick="pinKey('8','curr')">8</button><button class="num-btn" onclick="pinKey('9','curr')">9</button>
+          <button class="num-btn clear" onclick="clearPin('curr')">CLR</button><button class="num-btn" onclick="pinKey('0','curr')">0</button><button class="num-btn del" onclick="delPin('curr')">⌫</button>
+        </div>
+        <button class="btn btn-primary" style="margin-top:10px" onclick="pcStep1()">Next →</button>
+      </div>
+      <!-- Step 2 -->
+      <div class="pin-change-step" id="pch-step2">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Step 2 of 3 — New PIN</div>
+        <div class="pin-display">
+          <div class="pin-dot" id="np0"></div><div class="pin-dot" id="np1"></div>
+          <div class="pin-dot" id="np2"></div><div class="pin-dot" id="np3"></div>
+        </div>
+        <div id="pcAlert2"></div>
+        <div class="numpad">
+          <button class="num-btn" onclick="pinKey('1','new')">1</button><button class="num-btn" onclick="pinKey('2','new')">2</button><button class="num-btn" onclick="pinKey('3','new')">3</button>
+          <button class="num-btn" onclick="pinKey('4','new')">4</button><button class="num-btn" onclick="pinKey('5','new')">5</button><button class="num-btn" onclick="pinKey('6','new')">6</button>
+          <button class="num-btn" onclick="pinKey('7','new')">7</button><button class="num-btn" onclick="pinKey('8','new')">8</button><button class="num-btn" onclick="pinKey('9','new')">9</button>
+          <button class="num-btn clear" onclick="clearPin('new')">CLR</button><button class="num-btn" onclick="pinKey('0','new')">0</button><button class="num-btn del" onclick="delPin('new')">⌫</button>
+        </div>
+        <button class="btn btn-primary" style="margin-top:10px" onclick="pcStep2()">Next →</button>
+      </div>
+      <!-- Step 3 -->
+      <div class="pin-change-step" id="pch-step3">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Step 3 of 3 — Confirm New PIN</div>
+        <div class="pin-display">
+          <div class="pin-dot" id="cfp0"></div><div class="pin-dot" id="cfp1"></div>
+          <div class="pin-dot" id="cfp2"></div><div class="pin-dot" id="cfp3"></div>
+        </div>
+        <div id="pcAlert3"></div>
+        <div class="numpad">
+          <button class="num-btn" onclick="pinKey('1','confirm')">1</button><button class="num-btn" onclick="pinKey('2','confirm')">2</button><button class="num-btn" onclick="pinKey('3','confirm')">3</button>
+          <button class="num-btn" onclick="pinKey('4','confirm')">4</button><button class="num-btn" onclick="pinKey('5','confirm')">5</button><button class="num-btn" onclick="pinKey('6','confirm')">6</button>
+          <button class="num-btn" onclick="pinKey('7','confirm')">7</button><button class="num-btn" onclick="pinKey('8','confirm')">8</button><button class="num-btn" onclick="pinKey('9','confirm')">9</button>
+          <button class="num-btn clear" onclick="clearPin('confirm')">CLR</button><button class="num-btn" onclick="pinKey('0','confirm')">0</button><button class="num-btn del" onclick="delPin('confirm')">⌫</button>
+        </div>
+        <button class="btn btn-gold" style="margin-top:10px" onclick="pcStep3()">Confirm Change ✓</button>
+      </div>
+    </div>
+
+    <!-- ▓ ADMIN LOGIN ▓ -->
+    <div class="screen" id="screen-admin-login">
+      <button class="back-link" onclick="goTo('screen-welcome')">← Back</button>
+      <div class="screen-title">Admin Access</div>
+      <div class="screen-sub">Enter administrator password to continue</div>
+      <div id="adminLoginAlert"></div>
+      <div class="input-group">
+        <label class="input-label">Admin Password</label>
+        <div class="input-wrap"><input type="password" id="adminPassInput" placeholder="••••••••"></div>
+      </div>
+      <button class="btn btn-primary" onclick="adminLogin()">Access Admin Panel →</button>
+    </div>
+
+    <!-- ▓ ADMIN MENU ▓ -->
+    <div class="screen" id="screen-admin-menu">
+      <div class="screen-title">Admin Panel</div>
+      <div class="screen-sub">Manage bank accounts and records</div>
+      <div class="admin-grid">
+        <div class="admin-card" onclick="goTo('screen-all-accounts')">
+          <span class="menu-icon">📊</span>
+          <span class="menu-label">All Accounts</span>
+          <span class="menu-desc">View all records</span>
+        </div>
+        <div class="admin-card" onclick="goTo('screen-new-account')">
+          <span class="menu-icon">➕</span>
+          <span class="menu-label">New Account</span>
+          <span class="menu-desc">Create account</span>
+        </div>
+        <div class="admin-card" onclick="goTo('screen-delete-account')">
+          <span class="menu-icon">🗑️</span>
+          <span class="menu-label">Delete Account</span>
+          <span class="menu-desc">Remove record</span>
+        </div>
+        <div class="admin-card" onclick="adminLogout()">
+          <span class="menu-icon">🔒</span>
+          <span class="menu-label">Logout</span>
+          <span class="menu-desc">Exit admin</span>
+        </div>
+      </div>
+      <div class="alert alert-info" style="margin-top:14px">🔐 Admin session active. All changes are permanent.</div>
+    </div>
+
+    <!-- ▓ ALL ACCOUNTS ▓ -->
+    <div class="screen" id="screen-all-accounts">
+      <button class="back-link" onclick="goTo('screen-admin-menu')">← Admin Menu</button>
+      <div class="screen-title">All Accounts</div>
+      <div class="screen-sub">Complete list of registered accounts</div>
+      <div class="summary-pills" id="acctSummary"></div>
+      <div class="scroll-area">
+        <table class="accounts-table">
+          <thead><tr><th>Acct</th><th>Name</th><th>Balance</th><th>Status</th><th></th></tr></thead>
+          <tbody id="allAccountsBody"></tbody>
+        </table>
+      </div>
+      <button class="btn btn-outline" onclick="goTo('screen-admin-menu')" style="margin-top:12px">Back</button>
+    </div>
+
+    <!-- ▓ NEW ACCOUNT ▓ -->
+    <div class="screen" id="screen-new-account">
+      <button class="back-link" onclick="goTo('screen-admin-menu')">← Admin Menu</button>
+      <div class="screen-title">Create Account</div>
+      <div class="screen-sub">Fill in details for the new account holder</div>
+      <div id="newAcctAlert"></div>
+      <div class="input-group">
+        <label class="input-label">Account Number (1–100)</label>
+        <div class="input-wrap"><input type="number" id="newAcctNum" placeholder="e.g. 42" min="1" max="100"></div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">First Name</label>
+        <div class="input-wrap"><input type="text" id="newFirstName" placeholder="Arjun" maxlength="9"></div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Last Name</label>
+        <div class="input-wrap"><input type="text" id="newLastName" placeholder="Sharma" maxlength="14"></div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Opening Balance (₹)</label>
+        <div class="input-wrap"><input type="number" id="newBalance" placeholder="0.00" min="0"></div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Set PIN (4 digits)</label>
+        <div class="input-wrap"><input type="password" id="newPin" placeholder="••••" maxlength="4"></div>
+      </div>
+      <button class="btn btn-gold" onclick="createAccount()">Create Account ✓</button>
+    </div>
+
+    <!-- ▓ DELETE ACCOUNT ▓ -->
+    <div class="screen" id="screen-delete-account">
+      <button class="back-link" onclick="goTo('screen-admin-menu')">← Admin Menu</button>
+      <div class="screen-title">Delete Account</div>
+      <div class="screen-sub">Permanently remove an account from the system</div>
+      <div id="deleteAcctAlert"></div>
+      <div id="deleteStep1">
+        <div class="input-group">
+          <label class="input-label">Account Number</label>
+          <div class="input-wrap"><input type="number" id="deleteAcctNum" placeholder="e.g. 42" min="1" max="100"></div>
+        </div>
+        <button class="btn btn-primary" onclick="lookupDeleteAccount()">Look Up Account →</button>
+      </div>
+      <div id="deleteStep2" style="display:none">
+        <div class="danger-zone">
+          <div class="danger-icon">⚠️</div>
+          <div class="danger-text">Confirm Deletion</div>
+          <div class="danger-sub" id="deleteConfirmText">Are you sure?</div>
+        </div>
+        <button class="btn btn-danger" onclick="confirmDeleteAccount()">🗑️ Delete Permanently</button>
+        <button class="btn btn-outline" onclick="resetDeleteScreen()">Cancel</button>
+      </div>
+    </div>
+
+    <!-- ▓ SUCCESS (with receipt) ▓ -->
+    <div class="screen" id="screen-success">
+      <div style="text-align:center;padding:6px 0 12px">
+        <div style="font-size:42px;margin-bottom:8px">✅</div>
+        <div class="screen-title" id="successTitle" style="text-align:center">Transaction Complete</div>
+        <div class="screen-sub" style="text-align:center" id="successSub">Your transaction was processed</div>
+      </div>
+      <div class="receipt">
+        <div class="receipt-row"><span class="receipt-label">Date & Time</span><span class="receipt-value" id="rcptDate">—</span></div>
+        <div class="receipt-row"><span class="receipt-label">Account</span><span class="receipt-value" id="rcptAcct">—</span></div>
+        <div class="receipt-row"><span class="receipt-label">Transaction</span><span class="receipt-value" id="rcptType">—</span></div>
+        <hr class="receipt-divider">
+        <div class="receipt-row"><span class="receipt-label">Amount</span><span class="receipt-value" id="rcptAmount">—</span></div>
+        <div class="receipt-row"><span class="receipt-label">New Balance</span><span class="receipt-value" id="rcptBalance">—</span></div>
+      </div>
+      <button class="btn btn-primary" id="successBackBtn" onclick="goTo('screen-menu')">Back to Menu</button>
+      <button class="btn btn-outline" onclick="logout()">🔒 Logout</button>
+    </div>
+
+    <!-- ▓ SIMPLE SUCCESS ▓ -->
+    <div class="screen" id="screen-simple-success">
+      <div style="text-align:center;padding:28px 0 18px">
+        <div style="font-size:48px;margin-bottom:10px" id="simpleSuccessIcon">✅</div>
+        <div class="screen-title" id="simpleSuccessTitle" style="text-align:center">Done!</div>
+        <div class="screen-sub" style="text-align:center;margin-bottom:0" id="simpleSuccessSub">Operation completed.</div>
+      </div>
+      <button class="btn btn-primary" id="simpleSuccessBtn">Continue</button>
+    </div>
+
+  </div><!-- /atm-screen -->
+
+  <div class="atm-footer">
+    <div class="footer-secure"><div class="secure-dot"></div><span>256-bit Encrypted</span></div>
+    <div class="footer-session" id="sessionInfo">Session: --:--</div>
+  </div>
+
+</div>
+
+<script>
+// ══ CONFIG ══
+// When server.py is running locally, API calls go to localhost:5000
+// On GitHub Pages (no server), falls back to demo mode automatically
+const API = 'http://localhost:5000/api';
+const ADMIN_PASS = 'admin123';
+
+// ══ DEMO FALLBACK DATABASE (used when server.py is NOT running) ══
+const demo = {
+  accounts: {
+    1:  { acctnum:1,  firstName:'Arjun',  lastName:'Sharma', balance:52340.00, pin:'1234', history:[] },
+    2:  { acctnum:2,  firstName:'Priya',  lastName:'Nair',   balance:128900.50, pin:'2222', history:[] },
+    3:  { acctnum:3,  firstName:'Rahul',  lastName:'Mehta',  balance:8750.75,  pin:'3333', history:[] },
+    5:  { acctnum:5,  firstName:'Sneha',  lastName:'Iyer',   balance:310200.00,pin:'5555', history:[] },
+    10: { acctnum:10, firstName:'Vikram', lastName:'Reddy',  balance:44000.00, pin:'1010', history:[] },
+  }
+};
+let serverOnline = false; // auto-detected on first API call
+
+// ══ API HELPER ══
+async function apiCall(method, path, body) {
+  try {
+    const res = await fetch(API + path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    serverOnline = true;
+    return { ok: res.ok, status: res.status, data: await res.json() };
+  } catch {
+    serverOnline = false;
+    return { ok: false, offline: true };
+  }
+}
+
+// ══ STATE ══
+const state = {
+  currentAcct: null,
+  acctData: null,       // cached account info after login
+  pb: { login:'', curr:'', new:'', confirm:'' },
+  pinAttempts: 0,
+  pcNewPin: '',
+  sessionStart: null,
+  sessionTimer: null,
+  deleteTarget: null,
+};
+
+// ══ CLOCK ══
+(function tick() {
+  const now = new Date();
+  document.getElementById('clockTime').textContent = now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('clockDate').textContent = now.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  setTimeout(tick, 1000);
+})();
+
+function startSession() {
+  state.sessionStart = new Date();
+  clearInterval(state.sessionTimer);
+  state.sessionTimer = setInterval(() => {
+    const e = Math.floor((new Date() - state.sessionStart)/1000);
+    document.getElementById('sessionInfo').textContent = `Session: ${pad(Math.floor(e/60))}:${pad(e%60)}`;
+    if (e >= 180) logout();
+  }, 1000);
+}
+const pad = n => String(n).padStart(2,'0');
+
+// ══ NAVIGATION ══
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id==='screen-balance')        showBalance();
+  if (id==='screen-statement')      renderStatement();
+  if (id==='screen-all-accounts')   renderAllAccounts();
+  if (id==='screen-pin-change')     resetPinChange();
+  if (id==='screen-delete-account') resetDeleteScreen();
+  if (id==='screen-new-account')    document.getElementById('newAcctAlert').innerHTML='';
+}
+
+// ══ WELCOME ══
+async function proceedToPin() {
+  const val = parseInt(document.getElementById('acctInput').value);
+  if (!val||val<1||val>100) { alert('Enter a valid account number (1–100).'); return; }
+
+  // Try live API first, fall back to demo
+  const r = await apiCall('GET', `/account/${val}`);
+  let acct;
+  if (r.offline || !r.ok) {
+    // Offline: use demo data
+    acct = demo.accounts[val];
+    if (!acct) { alert(`Account #${val} does not exist.`); return; }
+  } else {
+    acct = r.data;
+  }
+
+  state.currentAcct = val;
+  state.acctData = acct;
+  document.getElementById('acctDisplay').textContent   = String(val).padStart(4,'0');
+  document.getElementById('holderDisplay').textContent = acct.firstName+' '+acct.lastName;
+  state.pb.login = ''; updateDots('login',['pd0','pd1','pd2','pd3']);
+  document.getElementById('pinAlert').innerHTML = '';
+  state.pinAttempts = 0;
+  goTo('screen-pin');
+}
+
+// ══ PIN KEYPAD ══
+const DOTS = { login:['pd0','pd1','pd2','pd3'], curr:['cp0','cp1','cp2','cp3'], new:['np0','np1','np2','np3'], confirm:['cfp0','cfp1','cfp2','cfp3'] };
+function pinKey(d,t) { if(state.pb[t].length<4){ state.pb[t]+=d; updateDots(t,DOTS[t]); } }
+function delPin(t)   { state.pb[t]=state.pb[t].slice(0,-1); updateDots(t,DOTS[t]); }
+function clearPin(t) { state.pb[t]=''; updateDots(t,DOTS[t]); }
+function updateDots(t,ids) { ids.forEach((id,i)=>document.getElementById(id).classList.toggle('filled',i<state.pb[t].length)); }
+
+// ══ VERIFY LOGIN ══
+async function verifyPin() {
+  const num = state.currentAcct;
+  const enteredPin = state.pb.login;
+  let authenticated = false;
+  let acctInfo = null;
+
+  const r = await apiCall('POST', `/account/${num}/verify-pin`, { pin: enteredPin });
+  if (r.offline) {
+    // Demo mode: compare against local
+    const a = demo.accounts[num];
+    authenticated = (enteredPin === a.pin);
+    acctInfo = a;
+  } else if (r.ok) {
+    authenticated = true;
+    acctInfo = r.data;
+    state.acctData = acctInfo;
+  }
+
+  if (authenticated) {
+    state.pinAttempts = 0; startSession();
+    // Update balance from server response if available
+    if (acctInfo && acctInfo.balance !== undefined) {
+      if (serverOnline) state.acctData = acctInfo;
+    }
+    const h=new Date().getHours(), g=h<12?'Good Morning':h<17?'Good Afternoon':'Good Evening';
+    const name = acctInfo ? acctInfo.firstName : state.acctData.firstName;
+    document.getElementById('menuGreeting').textContent = `${g}, ${name}`;
+    goTo('screen-menu');
+  } else {
+    state.pinAttempts++;
+    const rem = 3 - state.pinAttempts;
+    if (rem<=0) {
+      document.getElementById('pinAlert').innerHTML=`<div class="alert alert-error">❌ Too many attempts. Contact support.</div>`;
+      setTimeout(logout, 2500);
+    } else {
+      document.getElementById('pinAlert').innerHTML=`<div class="alert alert-error">⚠️ Incorrect PIN. ${rem} attempt${rem>1?'s':''} remaining.</div>`;
+      clearPin('login');
+    }
+  }
+}
+
+// ══ BALANCE ══
+async function showBalance() {
+  let a = state.acctData;
+  // Refresh from server if online
+  if (serverOnline && state.currentAcct) {
+    const r = await apiCall('GET', `/account/${state.currentAcct}`);
+    if (r.ok) { a = r.data; state.acctData = a; }
+  }
+  if (!a) return;
+  document.getElementById('balanceAmount').textContent = fmt(a.balance);
+  document.getElementById('balanceName').textContent   = `${a.firstName} ${a.lastName}`.toUpperCase();
+  document.getElementById('balAcct').textContent       = String(a.acctnum).padStart(4,'0');
+  document.getElementById('balHolder').textContent     = `${a.firstName} ${a.lastName}`;
+}
+
+// ══ DEPOSIT / WITHDRAW ══
+function setAmt(type, val) { document.getElementById(type==='deposit'?'depositAmount':'withdrawAmount').value=val; }
+
+async function doDeposit() {
+  const amt=parseFloat(document.getElementById('depositAmount').value);
+  const el=document.getElementById('depositAlert');
+  if(!amt||amt<=0){el.innerHTML=`<div class="alert alert-error">⚠️ Enter a valid amount.</div>`;return;}
+
+  const r = await apiCall('POST', `/account/${state.currentAcct}/deposit`,
+    { amount: amt, pin: state.pb.login });
+
+  if (r.offline) {
+    // Demo mode
+    const a = demo.accounts[state.currentAcct];
+    a.balance += amt; addTxn(a,'Deposit',amt);
+    document.getElementById('depositAmount').value=''; el.innerHTML='';
+    showReceipt('Deposit Successful!',`₹${fmt(amt)} credited to your account.`,'Deposit',amt,a.balance,'screen-menu');
+  } else if (r.ok) {
+    state.acctData.balance = r.data.newBalance;
+    addTxn(state.acctData,'Deposit',amt);
+    document.getElementById('depositAmount').value=''; el.innerHTML='';
+    showReceipt('Deposit Successful!',`₹${fmt(amt)} credited to your account.`,'Deposit',amt,r.data.newBalance,'screen-menu');
+  } else {
+    el.innerHTML=`<div class="alert alert-error">❌ ${r.data?.error||'Transaction failed.'}</div>`;
+  }
+}
+
+async function doWithdraw() {
+  const amt=parseFloat(document.getElementById('withdrawAmount').value);
+  const el=document.getElementById('withdrawAlert');
+  if(!amt||amt<=0){el.innerHTML=`<div class="alert alert-error">⚠️ Enter a valid amount.</div>`;return;}
+
+  const r = await apiCall('POST', `/account/${state.currentAcct}/withdraw`,
+    { amount: amt, pin: state.pb.login });
+
+  if (r.offline) {
+    // Demo mode
+    const a = demo.accounts[state.currentAcct];
+    if(amt>a.balance){el.innerHTML=`<div class="alert alert-error">❌ Insufficient balance. Available: ₹${fmt(a.balance)}</div>`;return;}
+    a.balance-=amt; addTxn(a,'Withdrawal',amt);
+    document.getElementById('withdrawAmount').value=''; el.innerHTML='';
+    showReceipt('Withdrawal Successful!',`₹${fmt(amt)} dispensed. Please collect your cash.`,'Withdrawal',amt,a.balance,'screen-menu');
+  } else if (r.ok) {
+    state.acctData.balance = r.data.newBalance;
+    addTxn(state.acctData,'Withdrawal',amt);
+    document.getElementById('withdrawAmount').value=''; el.innerHTML='';
+    showReceipt('Withdrawal Successful!',`₹${fmt(amt)} dispensed. Please collect your cash.`,'Withdrawal',amt,r.data.newBalance,'screen-menu');
+  } else {
+    el.innerHTML=`<div class="alert alert-error">❌ ${r.data?.error||'Transaction failed.'}</div>`;
+  }
+}
+
+// ══ RECEIPT SUCCESS ══
+function showReceipt(title,sub,type,amt,newBal,back) {
+  const now=new Date(), a=state.acctData;
+  document.getElementById('successTitle').textContent  = title;
+  document.getElementById('successSub').textContent    = sub;
+  document.getElementById('rcptDate').textContent      = now.toLocaleString('en-IN');
+  document.getElementById('rcptAcct').textContent      = a?String(a.acctnum).padStart(4,'0'):'—';
+  document.getElementById('rcptType').textContent      = type;
+  document.getElementById('rcptAmount').textContent    = `₹ ${fmt(amt)}`;
+  document.getElementById('rcptBalance').textContent   = `₹ ${fmt(newBal)}`;
+  document.getElementById('successBackBtn').onclick    = ()=>goTo(back);
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-success').classList.add('active');
+}
+
+function showSimple(icon,title,sub,back,label) {
+  document.getElementById('simpleSuccessIcon').textContent  = icon;
+  document.getElementById('simpleSuccessTitle').textContent = title;
+  document.getElementById('simpleSuccessSub').textContent   = sub;
+  const btn = document.getElementById('simpleSuccessBtn');
+  btn.textContent = label||'Continue'; btn.onclick = ()=>goTo(back);
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-simple-success').classList.add('active');
+}
+
+// ══ MINI STATEMENT ══
+function addTxn(a,type,amount) {
+  if (!a.history) a.history = [];
+  const now=new Date();
+  a.history.push({type,amount,datetime:now.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})});
+  if(a.history.length>5) a.history.shift();
+}
+
+function renderStatement() {
+  const a = serverOnline ? state.acctData : (demo.accounts[state.currentAcct] || state.acctData);
+  const list=document.getElementById('txnList');
+  if(!a||!a.history||!a.history.length){
+    list.innerHTML=`<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No transactions yet this session</div></div>`;return;
+  }
+  list.innerHTML=[...a.history].reverse().map((t,i)=>{
+    const c=t.type==='Deposit';
+    return `<div class="txn-item" style="animation-delay:${i*0.07}s">
+      <div class="txn-dot ${c?'credit':'debit'}">${c?'⬆️':'⬇️'}</div>
+      <div style="flex:1"><div class="txn-type">${t.type}</div><div class="txn-date">${t.datetime}</div></div>
+      <div class="txn-amount ${c?'credit':'debit'}">${c?'+':'-'}₹${fmt(t.amount)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══ CHANGE PIN ══
+function resetPinChange() {
+  ['curr','new','confirm'].forEach(k=>{state.pb[k]='';});
+  state.pcNewPin='';
+  Object.entries(DOTS).filter(([k])=>k!=='login').forEach(([k,ids])=>updateDots(k,ids));
+  ['pcAlert1','pcAlert2','pcAlert3'].forEach(id=>document.getElementById(id).innerHTML='');
+  setStep(1);
+}
+function setStep(s) {
+  [1,2,3].forEach(i=>{
+    document.getElementById(`pch-step${i}`).classList.toggle('active',i===s);
+    const dot=document.getElementById(`pcs${i-1}`);
+    dot.classList.remove('active','done');
+    if(i<s) dot.classList.add('done');
+    else if(i===s) dot.classList.add('active');
+  });
+}
+function pcStep1() {
+  const a = serverOnline ? state.acctData : demo.accounts[state.currentAcct];
+  const pin = serverOnline ? state.pb.login : a.pin; // login pin stored in state
+  if(state.pb.curr !== (serverOnline ? state.pb.login : a.pin)){
+    document.getElementById('pcAlert1').innerHTML=`<div class="alert alert-error">⚠️ Incorrect current PIN.</div>`;clearPin('curr');return;
+  }
+  setStep(2);
+}
+function pcStep2() {
+  if(state.pb.new.length<4){document.getElementById('pcAlert2').innerHTML=`<div class="alert alert-error">⚠️ PIN must be 4 digits.</div>`;return;}
+  state.pcNewPin=state.pb.new; setStep(3);
+}
+function pcStep3() {
+  if(state.pb.confirm!==state.pcNewPin){document.getElementById('pcAlert3').innerHTML=`<div class="alert alert-error">❌ PINs do not match.</div>`;clearPin('confirm');return;}
+  // Update demo store if offline
+  if (!serverOnline && demo.accounts[state.currentAcct]) demo.accounts[state.currentAcct].pin=state.pcNewPin;
+  state.pb.login = state.pcNewPin; // update session pin too
+  showSimple('🔑','PIN Changed!','Your PIN has been updated successfully.','screen-menu','Back to Menu');
+}
+
+// ══ ADMIN ══
+function adminLogin() {
+  const pass=document.getElementById('adminPassInput').value;
+  const el=document.getElementById('adminLoginAlert');
+  if(pass===ADMIN_PASS){
+    document.getElementById('adminPassInput').value=''; el.innerHTML='';
+    document.getElementById('acctDisplay').textContent='ADMN';
+    document.getElementById('holderDisplay').textContent='Administrator';
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('screen-admin-menu').classList.add('active');
+  } else {
+    el.innerHTML=`<div class="alert alert-error">❌ Incorrect password.</div>`;
+  }
+}
+function adminLogout() {
+  document.getElementById('acctDisplay').textContent='----';
+  document.getElementById('holderDisplay').textContent='Insert Card to Begin';
+  goTo('screen-welcome');
+}
+
+// ══ ALL ACCOUNTS ══
+async function renderAllAccounts() {
+  let accts;
+  const r = await apiCall('GET', '/accounts');
+  if (r.ok && r.data.accounts) {
+    accts = r.data.accounts;
+  } else {
+    // Demo fallback
+    accts = Object.values(demo.accounts);
+  }
+  const total=accts.reduce((s,a)=>s+a.balance,0);
+  document.getElementById('acctSummary').innerHTML=`
+    <div class="summary-pill"><div class="summary-pill-val">${accts.length}</div><div class="summary-pill-label">Total Accounts</div></div>
+    <div class="summary-pill"><div class="summary-pill-val">₹${fmt(total)}</div><div class="summary-pill-label">Total Deposits</div></div>`;
+  document.getElementById('allAccountsBody').innerHTML=accts.sort((a,b)=>a.acctnum-b.acctnum).map((a,i)=>`
+    <tr style="animation:fadeIn 0.3s ease ${i*0.06}s both">
+      <td><span class="acct-badge">#${String(a.acctnum).padStart(2,'0')}</span></td>
+      <td style="font-weight:500;font-size:12px">${a.firstName} ${a.lastName}</td>
+      <td><span class="balance-pill">₹${fmt(a.balance)}</span></td>
+      <td style="color:var(--green);font-size:10px">● Active</td>
+      <td><button class="delete-row-btn" onclick="quickDelete(${a.acctnum})">🗑️</button></td>
+    </tr>`).join('');
+}
+
+async function quickDelete(num) {
+  const label = serverOnline ? `Account #${num}` : `Account #${num} (${demo.accounts[num]?.firstName||''} ${demo.accounts[num]?.lastName||''})`;
+  if(!confirm(`Delete ${label}? This cannot be undone.`)) return;
+  const r = await apiCall('DELETE', `/account/${num}`);
+  if (r.offline) delete demo.accounts[num];
+  renderAllAccounts();
+}
+
+// ══ NEW ACCOUNT ══
+async function createAccount() {
+  const el=document.getElementById('newAcctAlert');
+  const num=parseInt(document.getElementById('newAcctNum').value);
+  const fn=document.getElementById('newFirstName').value.trim();
+  const ln=document.getElementById('newLastName').value.trim();
+  const bal=parseFloat(document.getElementById('newBalance').value)||0;
+  const pin=document.getElementById('newPin').value.trim();
+  if(!num||num<1||num>100){el.innerHTML=`<div class="alert alert-error">⚠️ Account number must be 1–100.</div>`;return;}
+  if(!fn||!ln){el.innerHTML=`<div class="alert alert-error">⚠️ First and last name are required.</div>`;return;}
+  if(!/^\d{4}$/.test(pin)){el.innerHTML=`<div class="alert alert-error">⚠️ PIN must be exactly 4 digits.</div>`;return;}
+
+  const r = await apiCall('POST', '/account', { acctnum:num, firstName:fn, lastName:ln, balance:bal, pin });
+  if (r.offline) {
+    if(demo.accounts[num]){el.innerHTML=`<div class="alert alert-error">❌ Account #${num} already exists.</div>`;return;}
+    demo.accounts[num]={acctnum:num,firstName:fn,lastName:ln,balance:bal,pin,history:[]};
+  } else if (!r.ok) {
+    el.innerHTML=`<div class="alert alert-error">❌ ${r.data?.error||'Could not create account.'}</div>`;return;
+  }
+  ['newAcctNum','newFirstName','newLastName','newBalance','newPin'].forEach(id=>document.getElementById(id).value='');
+  el.innerHTML='';
+  showSimple('✅','Account Created!',`Account #${num} for ${fn} ${ln} opened with ₹${fmt(bal)}.`,'screen-admin-menu','Back to Admin');
+}
+
+// ══ DELETE ACCOUNT ══
+function resetDeleteScreen() {
+  state.deleteTarget=null;
+  document.getElementById('deleteStep1').style.display='block';
+  document.getElementById('deleteStep2').style.display='none';
+  document.getElementById('deleteAcctNum').value='';
+  document.getElementById('deleteAcctAlert').innerHTML='';
+}
+
+async function lookupDeleteAccount() {
+  const el=document.getElementById('deleteAcctAlert');
+  const num=parseInt(document.getElementById('deleteAcctNum').value);
+  if(!num||num<1||num>100){el.innerHTML=`<div class="alert alert-error">⚠️ Enter a valid account number.</div>`;return;}
+
+  let a;
+  const r = await apiCall('GET', `/account/${num}`);
+  if (r.offline) {
+    a = demo.accounts[num];
+    if(!a){el.innerHTML=`<div class="alert alert-error">❌ Account #${num} does not exist.</div>`;return;}
+  } else if (!r.ok) {
+    el.innerHTML=`<div class="alert alert-error">❌ Account #${num} does not exist.</div>`; return;
+  } else { a = r.data; }
+
+  state.deleteTarget=num;
+  document.getElementById('deleteConfirmText').textContent=`Account #${num} — ${a.firstName} ${a.lastName} (Balance: ₹${fmt(a.balance)}) will be permanently deleted.`;
+  el.innerHTML='';
+  document.getElementById('deleteStep1').style.display='none';
+  document.getElementById('deleteStep2').style.display='block';
+}
+
+async function confirmDeleteAccount() {
+  const num=state.deleteTarget;
+  const r = await apiCall('DELETE', `/account/${num}`);
+  if (r.offline) delete demo.accounts[num];
+  state.deleteTarget=null;
+  showSimple('🗑️','Account Deleted',`Account #${num} has been permanently removed.`,'screen-admin-menu','Back to Admin');
+}
+
+// ══ LOGOUT ══
+function logout() {
+  clearInterval(state.sessionTimer);
+  state.currentAcct=null; state.acctData=null; state.pinAttempts=0;
+  Object.keys(state.pb).forEach(k=>state.pb[k]='');
+  document.getElementById('acctDisplay').textContent='----';
+  document.getElementById('holderDisplay').textContent='Insert Card to Begin';
+  document.getElementById('acctInput').value='';
+  document.getElementById('sessionInfo').textContent='Session: --:--';
+  document.getElementById('depositAlert').innerHTML='';
+  document.getElementById('withdrawAlert').innerHTML='';
+  goTo('screen-welcome');
+}
+
+// ══ UTILS ══
+function fmt(n) { return Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+</script>
+</body>
+</html>

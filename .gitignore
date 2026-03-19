@@ -1,0 +1,23 @@
+# Compiled C binary
+atm
+atm.exe
+*.o
+
+# Runtime data file (binary — don't commit real account data)
+credit.dat
+accounts.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
